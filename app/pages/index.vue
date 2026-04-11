@@ -42,8 +42,8 @@ const datatable = reactive({
       width: 200,
       fixed: "right",
       actions: [
-        { id: "edit", label: "Edit", type: "primary" },
-        { id: "delete", label: "Delete", type: "danger" },
+        { id: "edit", label: "Edit", type: "primary", icon: "Edit" },
+        { id: "delete", label: "Delete", type: "danger", icon: "Delete" },
       ],
     },
   ],
