@@ -41,6 +41,33 @@
           </template>
         </el-table-column>
 
+        <!-- Actions column -->
+        <el-table-column
+          v-else-if="col.type === 'actions'"
+          :label="col.label || 'Acciones'"
+          :width="col.width"
+          :fixed="col.fixed ?? 'right'"
+          :align="col.align || 'center'"
+        >
+          <template #default="{ row }">
+            <template v-for="action in col.actions" :key="action.id">
+              <el-button
+                v-if="!action.show || action.show(row)"
+                :type="action.type"
+                :disabled="action.disabled ? action.disabled(row) : false"
+                size="small"
+                link
+                @click="emit('action-click', { actionId: action.id, row })"
+              >
+                <el-icon v-if="action.icon" style="margin-right: 4px">
+                  <component :is="action.icon" />
+                </el-icon>
+                {{ action.label }}
+              </el-button>
+            </template>
+          </template>
+        </el-table-column>
+
         <!-- Standard data column -->
         <el-table-column
           v-else-if="!col.type"
