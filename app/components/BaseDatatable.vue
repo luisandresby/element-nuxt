@@ -14,9 +14,36 @@
       @current-change="onCurrentChange"
     >
       <template v-for="col in columns" :key="col.id || col.type">
+        <!-- Selection column -->
+        <el-table-column
+          v-if="col.type === 'selection'"
+          type="selection"
+          :width="col.width || 55"
+          :fixed="col.fixed"
+          :selectable="col.selectable"
+        />
+
+        <!-- Index column -->
+        <el-table-column
+          v-else-if="col.type === 'index'"
+          type="index"
+          :label="col.label || '#'"
+          :width="col.width || 60"
+        />
+
+        <!-- Expand column -->
+        <el-table-column
+          v-else-if="col.type === 'expand'"
+          type="expand"
+        >
+          <template #default="scope">
+            <slot name="expand" v-bind="scope" />
+          </template>
+        </el-table-column>
+
         <!-- Standard data column -->
         <el-table-column
-          v-if="!col.type"
+          v-else-if="!col.type"
           :prop="col.id"
           :label="col.label"
           :width="col.width"
