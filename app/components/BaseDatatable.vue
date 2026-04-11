@@ -27,7 +27,6 @@
           :filter-method="col.filterMethod"
           :show-overflow-tooltip="col.showOverflowTooltip || false"
           :align="col.align"
-          :formatter="col.formatter"
           :column-key="col.id"
         >
           <template #default="scope">
@@ -133,7 +132,7 @@ function onSelectionChange(selection) {
   emit("selection-change", selection);
 }
 
-function onCurrentChange(currentRow, oldCurrentRow) {
+function onCurrentChange(currentRow) {
   emit("current-change", currentRow);
 }
 </script>
