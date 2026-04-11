@@ -106,6 +106,18 @@
         <slot name="append" />
       </template>
     </el-table>
+
+    <el-pagination
+      v-if="showPagination && totalRecordCount > 0"
+      :current-page="currentPage"
+      :page-size="pageSize"
+      :page-sizes="pageSizes"
+      :total="totalRecordCount"
+      layout="total, sizes, prev, pager, next, jumper"
+      style="margin-top: 16px; justify-content: flex-end;"
+      @current-change="onPageCurrentChange"
+      @size-change="onPageSizeChange"
+    />
   </div>
 </template>
 
@@ -188,5 +200,13 @@ function onSelectionChange(selection) {
 
 function onCurrentChange(currentRow) {
   emit("current-change", currentRow);
+}
+
+function onPageCurrentChange(page) {
+  emit("page-change", { page, pageSize: props.pageSize });
+}
+
+function onPageSizeChange(size) {
+  emit("page-change", { page: 1, pageSize: size });
 }
 </script>
