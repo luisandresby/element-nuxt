@@ -1,0 +1,21 @@
+:root {
+  --el-border-radius-round: 15px !important;
+}
+html.dark {
+  /* custom dark bg color */
+  background-color: var(--el-bg-color);
+  --el-table-border-color: #191919;
+}
+
+.el-table .el-scrollbar__bar {
+  opacity: 1;
+}
+
+.el-table .el-scrollbar__bar.is-vertical {
+  top: 0;
+  bottom: 0;
+}
+
+.el-table .el-scrollbar__thumb {
+  background-color: #333;
+}

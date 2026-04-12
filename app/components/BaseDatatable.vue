@@ -1,5 +1,5 @@
 <template>
-  <div class="base-datatable">
+  <div ref="datatableRef" class="base-datatable" style="display: flex; flex-direction: column; flex: 1; overflow: hidden">
     <el-table
       v-loading="loading"
       :data="rows"
@@ -8,6 +8,7 @@
       :row-key="rowKey"
       :highlight-current-row="highlightCurrentRow"
       :default-sort="defaultSort"
+      :height="tableHeight"
       @sort-change="onSortChange"
       @filter-change="onFilterChange"
       @selection-change="onSelectionChange"
@@ -32,10 +33,7 @@
         />
 
         <!-- Expand column -->
-        <el-table-column
-          v-else-if="col.type === 'expand'"
-          type="expand"
-        >
+        <el-table-column v-else-if="col.type === 'expand'" type="expand">
           <template #default="scope">
             <slot name="expand" v-bind="scope" />
           </template>
@@ -50,21 +48,45 @@
           :align="col.align || 'center'"
         >
           <template #default="{ row }">
-            <template v-for="action in col.actions" :key="action.id">
-              <el-button
+            <!-- Icon buttons -->
+            <template v-for="action in col.iconButtons" :key="action.key">
+              <el-icon
                 v-if="!action.show || action.show(row)"
-                :type="action.type"
-                :disabled="action.disabled ? action.disabled(row) : false"
-                size="small"
-                link
-                @click="emit('action-click', { actionId: action.id, row })"
+                style="cursor: pointer; margin-right: 8px"
+                @click="action.onSelect(row)"
               >
-                <el-icon v-if="action.icon" style="margin-right: 4px">
-                  <component :is="action.icon" />
-                </el-icon>
-                {{ action.label }}
-              </el-button>
+                <component :is="action.icon" />
+              </el-icon>
             </template>
+
+            <!-- Dropdown menu -->
+            <el-dropdown
+              v-if="col.menu?.length"
+              trigger="click"
+              @command="
+                (key) => col.menu.find((a) => a.key === key)?.onSelect(row)
+              "
+            >
+              <el-button size="small" link>
+                <el-icon><MoreFilled /></el-icon>
+              </el-button>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <template v-for="action in col.menu" :key="action.key">
+                    <el-dropdown-item
+                      v-if="!action.show || action.show(row)"
+                      :command="action.key"
+                      :disabled="action.disabled ? action.disabled(row) : false"
+                    >
+                      <el-icon v-if="action.icon" style="margin-right: 4px">
+                        <component :is="action.icon" />
+                      </el-icon>
+                      {{ action.label }}
+                    </el-dropdown-item>
+                  </template>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
           </template>
         </el-table-column>
 
@@ -85,7 +107,16 @@
         >
           <template #default="scope">
             <slot :name="`column-${col.id}`" v-bind="scope">
-              {{ col.formatter ? col.formatter(scope.row, scope.column, scope.row[col.id], scope.$index) : scope.row[col.id] }}
+              {{
+                col.formatter
+                  ? col.formatter(
+                      scope.row,
+                      scope.column,
+                      scope.row[col.id],
+                      scope.$index,
+                    )
+                  : scope.row[col.id]
+              }}
             </slot>
           </template>
           <template #header="scope">
@@ -113,8 +144,8 @@
       :page-size="pageSize"
       :page-sizes="pageSizes"
       :total="totalRecordCount"
-      layout="total, sizes, prev, pager, next, jumper"
-      style="margin-top: 16px; justify-content: flex-end;"
+      layout="total, prev, pager, next"
+      style="flex-shrink: 0; margin-top: 16px; justify-content: flex-end"
       @current-change="onPageCurrentChange"
       @size-change="onPageSizeChange"
     />
@@ -122,6 +153,33 @@
 </template>
 
 <script setup>
+import { MoreFilled } from "@element-plus/icons-vue";
+
+const datatableRef = ref(null);
+const tableHeight = ref(undefined);
+
+const paginationHeight = 48;
+
+let resizeObserver = null;
+
+const updateTableHeight = () => {
+  if (!datatableRef.value) return;
+  const containerHeight = datatableRef.value.clientHeight;
+  if (containerHeight > 0) {
+    tableHeight.value = containerHeight - paginationHeight;
+  }
+};
+
+onMounted(() => {
+  nextTick(() => updateTableHeight());
+  resizeObserver = new ResizeObserver(() => updateTableHeight());
+  resizeObserver.observe(datatableRef.value);
+});
+
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect();
+});
+
 const props = defineProps({
   columns: {
     type: Array,
@@ -182,7 +240,6 @@ const emit = defineEmits([
   "filter-change",
   "selection-change",
   "current-change",
-  "action-click",
   "page-change",
 ]);
 
