@@ -1,15 +1,8 @@
 <template>
-  <el-row justify="space-between">
-    <el-col :span="6" style="display: flex; align-items: center">
-      <el-input placeholder="Search..."></el-input>
-    </el-col>
-    <el-col
-      :span="12"
-      style="display: flex; align-items: center; justify-content: flex-end"
-    >
-      <el-button type="primary" round>New Product</el-button>
-    </el-col>
-  </el-row>
+  <div class="toolbar">
+    <el-input class="toolbar-search" placeholder="Search..."></el-input>
+    <el-button type="primary" round>New Product</el-button>
+  </div>
   <BaseDatatable
     :columns="datatable.columns"
     :rows="datatable.rows"
@@ -70,9 +63,14 @@ const datatable = reactive({
   totalRecordCount: 4,
   columns: [
     { type: "selection" },
-    { id: "date", label: "Date", sortable: "custom" },
-    { id: "name", label: "Name", sortable: "custom" },
-    { id: "address", label: "Address", showOverflowTooltip: true },
+    { id: "date", label: "Date", sortable: "custom", minWidth: 120 },
+    { id: "name", label: "Name", sortable: "custom", minWidth: 100 },
+    {
+      id: "address",
+      label: "Address",
+      showOverflowTooltip: true,
+      minWidth: 200,
+    },
     {
       type: "actions",
       label: "Actions",
@@ -139,6 +137,132 @@ const datatable = reactive({
       name: "Jessy",
       address: "No. 100, Pine St, San Francisco",
     },
+    {
+      id: 1,
+      date: "2016-05-03",
+      name: "Tom",
+      address: "No. 189, Grove St, Los Angeles",
+    },
+    {
+      id: 2,
+      date: "2016-05-02",
+      name: "John",
+      address: "No. 220, Park Ave, New York",
+    },
+    {
+      id: 3,
+      date: "2016-05-04",
+      name: "Morgan",
+      address: "No. 332, Oak Dr, Chicago",
+    },
+    {
+      id: 4,
+      date: "2016-05-01",
+      name: "Jessy",
+      address: "No. 100, Pine St, San Francisco",
+    },
+    {
+      id: 5,
+      date: "2016-05-01",
+      name: "Jessy",
+      address: "No. 100, Pine St, San Francisco",
+    },
+    {
+      id: 6,
+      date: "2016-05-01",
+      name: "Jessy",
+      address: "No. 100, Pine St, San Francisco",
+    },
+    {
+      id: 7,
+      date: "2016-05-01",
+      name: "Jessy",
+      address: "No. 100, Pine St, San Francisco",
+    },
+    {
+      id: 1,
+      date: "2016-05-03",
+      name: "Tom",
+      address: "No. 189, Grove St, Los Angeles",
+    },
+    {
+      id: 2,
+      date: "2016-05-02",
+      name: "John",
+      address: "No. 220, Park Ave, New York",
+    },
+    {
+      id: 3,
+      date: "2016-05-04",
+      name: "Morgan",
+      address: "No. 332, Oak Dr, Chicago",
+    },
+    {
+      id: 4,
+      date: "2016-05-01",
+      name: "Jessy",
+      address: "No. 100, Pine St, San Francisco",
+    },
+    {
+      id: 5,
+      date: "2016-05-01",
+      name: "Jessy",
+      address: "No. 100, Pine St, San Francisco",
+    },
+    {
+      id: 6,
+      date: "2016-05-01",
+      name: "Jessy",
+      address: "No. 100, Pine St, San Francisco",
+    },
+    {
+      id: 7,
+      date: "2016-05-01",
+      name: "Jessy",
+      address: "No. 100, Pine St, San Francisco",
+    },
+    {
+      id: 1,
+      date: "2016-05-03",
+      name: "Tom",
+      address: "No. 189, Grove St, Los Angeles",
+    },
+    {
+      id: 2,
+      date: "2016-05-02",
+      name: "John",
+      address: "No. 220, Park Ave, New York",
+    },
+    {
+      id: 3,
+      date: "2016-05-04",
+      name: "Morgan",
+      address: "No. 332, Oak Dr, Chicago",
+    },
+    {
+      id: 4,
+      date: "2016-05-01",
+      name: "Jessy",
+      address: "No. 100, Pine St, San Francisco",
+    },
+    {
+      id: 5,
+      date: "2016-05-01",
+      name: "Jessy",
+      address: "No. 100, Pine St, San Francisco",
+    },
+    {
+      id: 6,
+      date: "2016-05-01",
+      name: "Jessy",
+      address: "No. 100, Pine St, San Francisco",
+    },
+    {
+      id: 7,
+      date: "2016-05-01",
+      name: "Jessy",
+      address: "No. 100, Pine St, San Francisco",
+    },
   ],
 });
 
@@ -156,3 +280,29 @@ function onSelectionChange(selected) {
   console.log("Selected:", selected.length, "rows");
 }
 </script>
+
+<style scoped>
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.toolbar-search {
+  max-width: 300px;
+}
+
+@media (max-width: 480px) {
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .toolbar-search {
+    max-width: 100%;
+  }
+}
+</style>
