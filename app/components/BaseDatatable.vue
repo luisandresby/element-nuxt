@@ -1,5 +1,5 @@
 <template>
-  <div ref="datatableRef" class="base-datatable" style="display: flex; flex-direction: column; flex: 1; overflow: hidden">
+  <div ref="datatableRef" class="base-datatable">
     <el-table
       v-loading="loading"
       :data="rows"
@@ -267,3 +267,28 @@ function onPageSizeChange(size) {
   emit("page-change", { page: 1, pageSize: size });
 }
 </script>
+
+<style scoped>
+.base-datatable {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  overflow: hidden;
+}
+
+@media (max-width: 768px) {
+  .base-datatable :deep(.el-table) {
+    overflow-x: auto;
+  }
+
+  .base-datatable :deep(.el-scrollbar__wrap) {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .base-datatable :deep(.el-pagination) {
+    flex-wrap: wrap;
+    justify-content: center !important;
+  }
+}
+</style>
