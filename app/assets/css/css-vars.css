@@ -17,5 +17,5 @@ html.dark {
 }
 
 .el-table .el-scrollbar__thumb {
-  background-color: #333;
+  background-color: var(--el-color-primary);
 }
