@@ -24,4 +24,5 @@ logs
 !.env.example
 
 .playwright-mcp/
+.playwright-cli/
 .claude
