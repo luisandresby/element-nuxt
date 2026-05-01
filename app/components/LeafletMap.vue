@@ -8,7 +8,6 @@
 import { ref, onMounted } from 'vue'
 
 const mapEl = ref<HTMLDivElement>()
-
 const mapInstance = ref<any>(null)
 
 defineExpose({
@@ -21,6 +20,8 @@ onMounted(async () => {
 
   const L = (await import('leaflet')).default
   await import('leaflet/dist/leaflet.css')
+  await import('leaflet-draw')
+  await import('leaflet-draw/dist/leaflet.draw.css')
 
   await new Promise((r) => setTimeout(r, 50))
 
@@ -40,6 +41,44 @@ onMounted(async () => {
       maxZoom: 19,
     },
   ).addTo(map)
+
+  const drawnItems = new L.FeatureGroup()
+  map.addLayer(drawnItems)
+
+  const DrawControl = (L.Control as any).Draw
+  const drawControl = new DrawControl({
+    draw: {
+      polyline: { shapeOptions: { color: '#409EFF', weight: 3 } },
+      polygon: {
+        allowIntersection: false,
+        drawError: { color: '#e6a23c', timeout: 1000 },
+        shapeOptions: { color: '#409EFF' },
+      },
+      circle: { shapeOptions: { color: '#409EFF' } },
+      rectangle: { shapeOptions: { color: '#409EFF' } },
+      marker: {
+        icon: new L.Icon({
+          iconUrl:
+            'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+          iconRetinaUrl:
+            'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+          shadowUrl:
+            'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+          iconSize: [25, 41],
+          iconAnchor: [12, 41],
+          popupAnchor: [1, -34],
+          shadowSize: [41, 41],
+        }),
+      },
+      circlemarker: false,
+    },
+    edit: { featureGroup: drawnItems, remove: true },
+  })
+  map.addControl(drawControl)
+
+  map.on((L as any).Draw.Event.CREATED, (e: any) => {
+    drawnItems.addLayer(e.layer)
+  })
 
   // Sample markers around Madrid
   const markers = [
