@@ -184,8 +184,8 @@
             <div class="map-toolbar">
               <div class="map-tools">
                 <el-button-group size="small">
-                  <el-button :icon="Plus" />
-                  <el-button :icon="Minus" />
+                  <el-button :icon="Plus" @click="leafletMap?.zoomIn()" />
+                  <el-button :icon="Minus" @click="leafletMap?.zoomOut()" />
                 </el-button-group>
                 <el-button-group size="small">
                   <el-button :icon="Pointer" />
@@ -210,31 +210,7 @@
               </el-input>
             </div>
             <el-divider style="margin: 0" />
-            <div class="map-container">
-              <div class="map-markers">
-                <div class="marker marker-green" style="top: 18%; left: 78%">
-                  2
-                </div>
-                <div class="marker marker-yellow" style="top: 32%; left: 42%">
-                  63
-                </div>
-                <div class="marker marker-green" style="top: 36%; left: 52%">
-                  5
-                </div>
-                <div class="marker marker-yellow" style="top: 52%; left: 40%">
-                  38
-                </div>
-                <div class="marker marker-green" style="top: 72%; left: 32%">
-                  5
-                </div>
-              </div>
-              <div class="map-pin" style="top: 40%; left: 46%">
-                <el-icon :size="20"><LocationFilled /></el-icon>
-              </div>
-              <div class="map-pin" style="top: 44%; left: 70%">
-                <el-icon :size="20"><LocationFilled /></el-icon>
-              </div>
-            </div>
+            <LeafletMap ref="leafletMap" class="map-container" />
             <div class="map-footer">
               <el-text size="small">Mostrando 115 dispositivos</el-text>
             </div>
@@ -286,6 +262,8 @@ definePageMeta({
   layout: "identifications",
 });
 
+const leafletMap = ref<{ zoomIn: () => void; zoomOut: () => void } | null>(null);
+
 const searchType = ref("Global");
 const searchQuery = ref("");
 const timeRange = ref("1S");
@@ -297,15 +275,17 @@ const viewMode = ref("Lista");
 const mapSearch = ref("");
 const timelineValue = ref(50);
 
-const getTagType = (tag: string) => {
-  const map: Record<string, string> = {
-    Desconocido: "",
-    Hombre: "",
-    Adult: "",
-    Unknown: "",
-    No: "",
+type TagType = undefined | "primary" | "success" | "warning" | "info" | "danger";
+
+const getTagType = (tag: string): TagType => {
+  const map: Record<string, TagType> = {
+    Desconocido: undefined,
+    Hombre: undefined,
+    Adult: undefined,
+    Unknown: undefined,
+    No: undefined,
   };
-  return map[tag] || "";
+  return map[tag];
 };
 
 interface Result {
@@ -649,44 +629,9 @@ const results = ref<Result[]>([
 
 .map-container {
   flex: 1;
-  background: #1a3a4a;
   position: relative;
   overflow: hidden;
   min-height: 0;
-}
-
-.map-markers {
-  position: absolute;
-  inset: 0;
-}
-
-.marker {
-  position: absolute;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  font-weight: 600;
-  color: #fff;
-  transform: translate(-50%, -50%);
-}
-
-.marker-green {
-  background: #67c23a;
-}
-
-.marker-yellow {
-  background: #e6a23c;
-}
-
-.map-pin {
-  position: absolute;
-  color: #fff;
-  transform: translate(-50%, -100%);
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
 }
 
 .map-footer {
