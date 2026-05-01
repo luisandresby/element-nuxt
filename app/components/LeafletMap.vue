@@ -8,18 +8,12 @@
 import { ref, onMounted } from 'vue'
 
 const mapEl = ref<HTMLDivElement>()
-const actions = ref<Record<string, () => void>>({})
+
+const mapInstance = ref<any>(null)
 
 defineExpose({
-  zoomIn:  () => actions.value.zoomIn?.(),
-  zoomOut: () => actions.value.zoomOut?.(),
-  drawPolyline:  () => actions.value.drawPolyline?.(),
-  drawPolygon:   () => actions.value.drawPolygon?.(),
-  drawRectangle: () => actions.value.drawRectangle?.(),
-  drawCircle:    () => actions.value.drawCircle?.(),
-  drawMarker:    () => actions.value.drawMarker?.(),
-  editLayers:    () => actions.value.editLayers?.(),
-  deleteLayers:  () => actions.value.deleteLayers?.(),
+  zoomIn: () => mapInstance.value?.zoomIn(),
+  zoomOut: () => mapInstance.value?.zoomOut(),
 })
 
 onMounted(async () => {
@@ -27,8 +21,6 @@ onMounted(async () => {
 
   const L = (await import('leaflet')).default
   await import('leaflet/dist/leaflet.css')
-  await import('leaflet-draw')
-  await import('leaflet-draw/dist/leaflet.draw.css')
 
   await new Promise((r) => setTimeout(r, 50))
 
@@ -37,6 +29,7 @@ onMounted(async () => {
     zoom: 12,
     minZoom: 1,
   })
+  mapInstance.value = map
 
   L.tileLayer(
     'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
@@ -47,42 +40,6 @@ onMounted(async () => {
       maxZoom: 19,
     },
   ).addTo(map)
-
-  const drawnItems = new L.FeatureGroup()
-  map.addLayer(drawnItems)
-
-  // Drawing options shared by all shapes
-  const shapeOptions = { color: '#409EFF', weight: 3 }
-  const markerIcon = new L.Icon({
-    iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-    iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-    shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-    iconSize: [25, 41],
-    iconAnchor: [12, 41],
-    popupAnchor: [1, -34],
-    shadowSize: [41, 41],
-  })
-
-  // Expose actions
-  actions.value = {
-    zoomIn:  () => map.zoomIn(),
-    zoomOut: () => map.zoomOut(),
-    drawPolyline:  () => new (L.Draw as any).Polyline(map, { shapeOptions }).enable(),
-    drawPolygon:   () => new (L.Draw as any).Polygon(map, {
-      allowIntersection: false,
-      drawError: { color: '#e6a23c', timeout: 1000 },
-      shapeOptions,
-    }).enable(),
-    drawRectangle: () => new (L.Draw as any).Rectangle(map, { shapeOptions }).enable(),
-    drawCircle:    () => new (L.Draw as any).Circle(map, { shapeOptions }).enable(),
-    drawMarker:    () => new (L.Draw as any).Marker(map, { icon: markerIcon }).enable(),
-    editLayers:    () => new (L.EditToolbar as any).Edit(map, { featureGroup: drawnItems }).enable(),
-    deleteLayers:  () => new (L.EditToolbar as any).Delete(map, { featureGroup: drawnItems }).enable(),
-  }
-
-  map.on((L as any).Draw.Event.CREATED, (e: any) => {
-    drawnItems.addLayer(e.layer)
-  })
 
   // Sample markers around Madrid
   const markers = [
@@ -130,14 +87,5 @@ onMounted(async () => {
   height: 100%;
   min-height: 300px;
   z-index: 1;
-}
-
-/* Hide default Leaflet.draw toolbar - we use custom Element Plus buttons */
-.leaflet-map :deep(.leaflet-draw-toolbar) {
-  display: none !important;
-}
-
-.leaflet-map :deep(.leaflet-draw-actions) {
-  display: none !important;
 }
 </style>
