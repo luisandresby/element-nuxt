@@ -210,9 +210,7 @@
               </el-input>
             </div>
             <el-divider style="margin: 0" />
-            <ClientOnly>
-              <LeafletMap ref="leafletMap" class="map-container" />
-            </ClientOnly>
+            <LeafletMap ref="leafletMap" class="map-container" />
             <div class="map-footer">
               <el-text size="small">Mostrando 115 dispositivos</el-text>
             </div>
