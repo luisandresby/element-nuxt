@@ -210,7 +210,9 @@
               </el-input>
             </div>
             <el-divider style="margin: 0" />
-            <LeafletMap ref="leafletMap" class="map-container" />
+            <ClientOnly>
+              <LeafletMap ref="leafletMap" class="map-container" />
+            </ClientOnly>
             <div class="map-footer">
               <el-text size="small">Mostrando 115 dispositivos</el-text>
             </div>
@@ -262,7 +264,9 @@ definePageMeta({
   layout: "identifications",
 });
 
-const leafletMap = ref<{ zoomIn: () => void; zoomOut: () => void } | null>(null);
+const leafletMap = ref<{ zoomIn: () => void; zoomOut: () => void } | null>(
+  null,
+);
 
 const searchType = ref("Global");
 const searchQuery = ref("");
@@ -275,7 +279,13 @@ const viewMode = ref("Lista");
 const mapSearch = ref("");
 const timelineValue = ref(50);
 
-type TagType = undefined | "primary" | "success" | "warning" | "info" | "danger";
+type TagType =
+  | undefined
+  | "primary"
+  | "success"
+  | "warning"
+  | "info"
+  | "danger";
 
 const getTagType = (tag: string): TagType => {
   const map: Record<string, TagType> = {
@@ -631,7 +641,7 @@ const results = ref<Result[]>([
   flex: 1;
   position: relative;
   overflow: hidden;
-  min-height: 0;
+  min-height: 300px;
 }
 
 .map-footer {
