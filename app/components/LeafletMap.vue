@@ -7,30 +7,29 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 
-const mapContainer = ref<HTMLDivElement>()
 const mapEl = ref<HTMLDivElement>()
+const actions = ref<Record<string, () => void>>({})
 
 defineExpose({
-  zoomIn() {
-    const map = (mapEl.value as any)?._leaflet_map
-    map?.zoomIn()
-  },
-  zoomOut() {
-    const map = (mapEl.value as any)?._leaflet_map
-    map?.zoomOut()
-  },
+  zoomIn:  () => actions.value.zoomIn?.(),
+  zoomOut: () => actions.value.zoomOut?.(),
+  drawPolyline:  () => actions.value.drawPolyline?.(),
+  drawPolygon:   () => actions.value.drawPolygon?.(),
+  drawRectangle: () => actions.value.drawRectangle?.(),
+  drawCircle:    () => actions.value.drawCircle?.(),
+  drawMarker:    () => actions.value.drawMarker?.(),
+  editLayers:    () => actions.value.editLayers?.(),
+  deleteLayers:  () => actions.value.deleteLayers?.(),
 })
 
 onMounted(async () => {
   if (!mapEl.value) return
 
-  // Dynamically import Leaflet only on client
   const L = (await import('leaflet')).default
   await import('leaflet/dist/leaflet.css')
   await import('leaflet-draw')
   await import('leaflet-draw/dist/leaflet.draw.css')
 
-  // Small delay to ensure flex layout has calculated the container size
   await new Promise((r) => setTimeout(r, 50))
 
   const map = L.map(mapEl.value, {
@@ -38,9 +37,6 @@ onMounted(async () => {
     zoom: 12,
     minZoom: 1,
   })
-
-  // Store reference on DOM node for zoom helpers
-  ;(mapEl.value as any)._leaflet_map = map
 
   L.tileLayer(
     'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
@@ -55,36 +51,34 @@ onMounted(async () => {
   const drawnItems = new L.FeatureGroup()
   map.addLayer(drawnItems)
 
-  const DrawControl = (L.Control as any).Draw
-  const drawControl = new DrawControl({
-    draw: {
-      polyline: { shapeOptions: { color: '#409EFF', weight: 3 } },
-      polygon: {
-        allowIntersection: false,
-        drawError: { color: '#e6a23c', timeout: 1000 },
-        shapeOptions: { color: '#409EFF' },
-      },
-      circle: { shapeOptions: { color: '#409EFF' } },
-      rectangle: { shapeOptions: { color: '#409EFF' } },
-      marker: {
-        icon: new L.Icon({
-          iconUrl:
-            'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-          iconRetinaUrl:
-            'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-          shadowUrl:
-            'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-          iconSize: [25, 41],
-          iconAnchor: [12, 41],
-          popupAnchor: [1, -34],
-          shadowSize: [41, 41],
-        }),
-      },
-      circlemarker: false,
-    },
-    edit: { featureGroup: drawnItems, remove: true },
+  // Drawing options shared by all shapes
+  const shapeOptions = { color: '#409EFF', weight: 3 }
+  const markerIcon = new L.Icon({
+    iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+    iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+    shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+    iconSize: [25, 41],
+    iconAnchor: [12, 41],
+    popupAnchor: [1, -34],
+    shadowSize: [41, 41],
   })
-  map.addControl(drawControl)
+
+  // Expose actions
+  actions.value = {
+    zoomIn:  () => map.zoomIn(),
+    zoomOut: () => map.zoomOut(),
+    drawPolyline:  () => new (L.Draw as any).Polyline(map, { shapeOptions }).enable(),
+    drawPolygon:   () => new (L.Draw as any).Polygon(map, {
+      allowIntersection: false,
+      drawError: { color: '#e6a23c', timeout: 1000 },
+      shapeOptions,
+    }).enable(),
+    drawRectangle: () => new (L.Draw as any).Rectangle(map, { shapeOptions }).enable(),
+    drawCircle:    () => new (L.Draw as any).Circle(map, { shapeOptions }).enable(),
+    drawMarker:    () => new (L.Draw as any).Marker(map, { icon: markerIcon }).enable(),
+    editLayers:    () => new (L.EditToolbar as any).Edit(map, { featureGroup: drawnItems }).enable(),
+    deleteLayers:  () => new (L.EditToolbar as any).Delete(map, { featureGroup: drawnItems }).enable(),
+  }
 
   map.on((L as any).Draw.Event.CREATED, (e: any) => {
     drawnItems.addLayer(e.layer)
@@ -119,7 +113,6 @@ onMounted(async () => {
   L.marker([40.41, -3.7], { icon: pinIcon }).addTo(map)
   L.marker([40.43, -3.69], { icon: pinIcon }).addTo(map)
 
-  // Ensure Leaflet recalculates size after layout is stable
   requestAnimationFrame(() => map.invalidateSize())
   setTimeout(() => map.invalidateSize(), 200)
 })
@@ -139,7 +132,12 @@ onMounted(async () => {
   z-index: 1;
 }
 
-.leaflet-map :deep(.leaflet-control-container) {
-  z-index: 2;
+/* Hide default Leaflet.draw toolbar - we use custom Element Plus buttons */
+.leaflet-map :deep(.leaflet-draw-toolbar) {
+  display: none !important;
+}
+
+.leaflet-map :deep(.leaflet-draw-actions) {
+  display: none !important;
 }
 </style>

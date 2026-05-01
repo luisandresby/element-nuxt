@@ -188,13 +188,16 @@
                   <el-button :icon="Minus" @click="leafletMap?.zoomOut()" />
                 </el-button-group>
                 <el-button-group size="small">
-                  <el-button :icon="Pointer" />
-                  <el-button :icon="Crop" />
-                  <el-button :icon="CircleCheckFilled" />
+                  <el-button :icon="Pointer" title="Mover mapa" />
+                  <el-button :icon="Share" @click="leafletMap?.drawPolyline()" title="Línea" />
+                  <el-button :icon="HomeFilled" @click="leafletMap?.drawPolygon()" title="Polígono" />
+                  <el-button :icon="Crop" @click="leafletMap?.drawRectangle()" title="Rectángulo" />
+                  <el-button :icon="CircleCheckFilled" @click="leafletMap?.drawCircle()" title="Círculo" />
+                  <el-button :icon="LocationFilled" @click="leafletMap?.drawMarker()" title="Marcador" />
                 </el-button-group>
                 <el-button-group size="small">
-                  <el-button :icon="Edit" />
-                  <el-button :icon="Delete" />
+                  <el-button :icon="Edit" @click="leafletMap?.editLayers()" title="Editar" />
+                  <el-button :icon="Delete" @click="leafletMap?.deleteLayers()" title="Eliminar" />
                 </el-button-group>
               </div>
               <el-input
@@ -250,11 +253,13 @@ import {
   Plus,
   Minus,
   Pointer,
+  Share,
+  HomeFilled,
   Crop,
   CircleCheckFilled,
+  LocationFilled,
   Edit,
   Delete,
-  LocationFilled,
 } from "@element-plus/icons-vue";
 
 definePageMeta({
@@ -262,9 +267,17 @@ definePageMeta({
   layout: "identifications",
 });
 
-const leafletMap = ref<{ zoomIn: () => void; zoomOut: () => void } | null>(
-  null,
-);
+const leafletMap = ref<{
+  zoomIn: () => void;
+  zoomOut: () => void;
+  drawPolyline: () => void;
+  drawPolygon: () => void;
+  drawRectangle: () => void;
+  drawCircle: () => void;
+  drawMarker: () => void;
+  editLayers: () => void;
+  deleteLayers: () => void;
+} | null>(null);
 
 const searchType = ref("Global");
 const searchQuery = ref("");
