@@ -77,15 +77,22 @@
                 >1S</el-button
               >
             </el-button-group>
-            <el-date-picker
-              v-model="dateRange"
-              type="daterange"
-              range-separator="a"
-              start-placeholder="24/04/2026"
-              end-placeholder="01/05/2026"
-              :prefix-icon="Calendar"
-              size="small"
-            />
+            <ClientOnly>
+              <el-date-picker
+                v-model="dateRange"
+                type="daterange"
+                range-separator="a"
+                start-placeholder="24/04/2026"
+                end-placeholder="01/05/2026"
+                format="DD/MM/YYYY"
+                value-format="YYYY-MM-DD"
+                :prefix-icon="Calendar"
+                size="small"
+              />
+              <template #fallback>
+                <div style="width: 170px; height: 24px" />
+              </template>
+            </ClientOnly>
             <el-time-picker
               v-model="startTime"
               format="HH:mm"
@@ -102,8 +109,8 @@
               :prefix-icon="Clock"
               size="small"
             />
-            <!-- <el-switch v-model="dateRangeEnabled" size="small" />
-            <span class="date-toggle-label">Buscar entre fechas</span> -->
+            <el-switch v-model="dateRangeEnabled" size="small" />
+            <span class="date-toggle-label">Buscar entre fechas</span>
           </div>
         </el-col>
 
@@ -139,17 +146,16 @@
                 >2026-04-30 12:04:43</el-tag
               >
               <div class="video-player">
-                <el-empty description="" :image-size="80">
-                  <template #image>
-                    <el-button circle size="large" class="play-button">
-                      <el-icon :size="28"><VideoPlay /></el-icon>
-                    </el-button>
-                  </template>
-                </el-empty>
+                <el-button
+                  circle
+                  size="large"
+                  class="play-button"
+                  :icon="VideoPlay"
+                />
                 <div class="detection-box">
-                  <el-tag size="small" type="primary" class="detection-label"
-                    >Person</el-tag
-                  >
+                  <el-tag size="small" type="primary" class="detection-label">
+                    Person
+                  </el-tag>
                 </div>
               </div>
               <div class="playback-controls">
@@ -230,32 +236,24 @@
             />
             <el-divider />
             <el-collapse v-model="activeSections" class="tag-collapse">
-              <el-collapse-item title="Objetos" name="objetos">
+              <el-collapse-item
+                v-for="section in tagSections"
+                :key="section.name"
+                :title="section.title"
+                :name="section.name"
+              >
                 <el-space wrap>
-                  <el-tag effect="dark" type="primary" class="tag-item"
-                    >Person
-                    <el-badge :value="1430" :max="999" class="tag-badge"
-                  /></el-tag>
-                  <el-tag effect="dark" type="danger" class="tag-item"
-                    >Backpack <el-badge :value="2" class="tag-badge"
-                  /></el-tag>
-                  <el-tag effect="dark" class="tag-item tag-cyan"
-                    >Cell Phone <el-badge :value="2" class="tag-badge"
-                  /></el-tag>
-                </el-space>
-              </el-collapse-item>
-              <el-collapse-item title="Facial new O__T_" name="facial">
-                <el-space wrap>
-                  <el-tag effect="dark" class="tag-item tag-purple"
-                    >Desconocido
-                    <el-badge :value="323" :max="999" class="tag-badge"
-                  /></el-tag>
-                  <el-tag effect="dark" type="success" class="tag-item"
-                    >Target2 <el-badge :value="16" class="tag-badge"
-                  /></el-tag>
-                  <el-tag effect="dark" class="tag-item tag-violet"
-                    >Eduardo Arana <el-badge :value="4" class="tag-badge"
-                  /></el-tag>
+                  <el-tag
+                    v-for="tag in section.tags"
+                    :key="tag.label"
+                    effect="dark"
+                    :type="tag.type"
+                    class="tag-item"
+                    :class="tag.colorClass"
+                  >
+                    {{ tag.label }}
+                    <el-badge :value="tag.count" :max="999" class="tag-badge" />
+                  </el-tag>
                 </el-space>
               </el-collapse-item>
             </el-collapse>
@@ -289,19 +287,17 @@
         <div class="timeline-axis">
           <div class="timeline-cursor" style="left: 74%"></div>
           <div class="axis-labels">
-            <span class="axis-label"
-              >Fri 24<br /><small>April 2026</small></span
+            <span
+              v-for="(day, i) in axisDays"
+              :key="i"
+              class="axis-label"
+              :class="{ active: day.active }"
             >
-            <span class="axis-label">Sat 25</span>
-            <span class="axis-label">Sun 26</span>
-            <span class="axis-label">Mon 27</span>
-            <span class="axis-label">Tue 28</span>
-            <span class="axis-label">Wed 29</span>
-            <span class="axis-label">Thu 30</span>
-            <span class="axis-label active"
-              >Fri 1<br /><small>May 2026</small></span
-            >
-            <span class="axis-label">Sat 2</span>
+              {{ day.label }}
+              <template v-if="day.month">
+                <br /><small>{{ day.month }}</small>
+              </template>
+            </span>
           </div>
         </div>
       </div>
@@ -345,18 +341,75 @@ import {
 
 definePageMeta({ layout: "identifications" });
 
-const activeTab = ref("identificaciones");
+type TimeRange = "6H" | "12H" | "1D" | "1S";
+type ViewMode = "Lista simple" | "Lista" | "Guión" | "Mapa";
+type TabName = "identificaciones" | "media";
+type SectionName = "objetos" | "facial";
+
+const activeTab = ref<TabName>("identificaciones");
 const cameraFilter = ref("");
 const mediaIds = ref("");
 const searchQuery = ref("");
-const timeRange = ref("1S");
-const dateRange = ref("");
+const timeRange = ref<TimeRange>("1S");
+// daterange + value-format → v-model is [string, string], not [Date, Date]
+const dateRange = ref<[string, string] | null>(null);
 const startTime = ref("00:00");
 const endTime = ref("23:59");
 const dateRangeEnabled = ref(false);
-const viewMode = ref("Lista simple");
-const viewOptions = ["Lista simple", "Lista", "Guión", "Mapa"];
-const activeSections = ref(["objetos", "facial"]);
+const viewMode = ref<ViewMode>("Lista simple");
+const viewOptions: ViewMode[] = ["Lista simple", "Lista", "Guión", "Mapa"];
+const activeSections = ref<SectionName[]>(["objetos", "facial"]);
+
+type TagType = "primary" | "success" | "warning" | "info" | "danger" | "";
+interface TagEntry {
+  label: string;
+  count: number;
+  type?: TagType;
+  colorClass?: string;
+}
+interface TagSection {
+  name: SectionName;
+  title: string;
+  tags: TagEntry[];
+}
+
+const tagSections: TagSection[] = [
+  {
+    name: "objetos",
+    title: "Objetos",
+    tags: [
+      { label: "Person", count: 1430, type: "primary" },
+      { label: "Backpack", count: 2, type: "danger" },
+      { label: "Cell Phone", count: 2, colorClass: "tag-cyan" },
+    ],
+  },
+  {
+    name: "facial",
+    title: "Facial new O__T_",
+    tags: [
+      { label: "Desconocido", count: 323, colorClass: "tag-purple" },
+      { label: "Target2", count: 16, type: "success" },
+      { label: "Eduardo Arana", count: 4, colorClass: "tag-violet" },
+    ],
+  },
+];
+
+interface AxisDay {
+  label: string;
+  month?: string;
+  active?: boolean;
+}
+const axisDays: AxisDay[] = [
+  { label: "Fri 24", month: "April 2026" },
+  { label: "Sat 25" },
+  { label: "Sun 26" },
+  { label: "Mon 27" },
+  { label: "Tue 28" },
+  { label: "Wed 29" },
+  { label: "Thu 30" },
+  { label: "Fri 1", month: "May 2026", active: true },
+  { label: "Sat 2" },
+];
 </script>
 
 <style scoped>
@@ -467,12 +520,6 @@ const activeSections = ref(["objetos", "facial"]);
   padding: 0 8px;
 }
 
-.time-separator {
-  color: var(--el-text-color-secondary);
-  font-size: 11px;
-  margin: 0 2px;
-}
-
 .date-toggle-label {
   font-size: 11px;
   color: var(--el-text-color-secondary);
@@ -534,10 +581,6 @@ const activeSections = ref(["objetos", "facial"]);
   position: relative;
   overflow: hidden;
   min-height: 0;
-}
-
-.video-player :deep(.el-empty__description) {
-  display: none;
 }
 
 .play-button {
@@ -868,11 +911,8 @@ const activeSections = ref(["objetos", "facial"]);
     flex-wrap: wrap;
   }
 
-  .filter-center .el-date-picker {
-    width: 100% !important;
-  }
-
-  .filter-center .el-time-picker {
+  .filter-center :deep(.el-date-picker),
+  .filter-center :deep(.el-time-picker) {
     width: 100% !important;
   }
 
@@ -930,10 +970,6 @@ const activeSections = ref(["objetos", "facial"]);
 
   .timeline-title {
     font-size: 11px;
-  }
-
-  .timeline-tag {
-    display: none;
   }
 
   .axis-label {

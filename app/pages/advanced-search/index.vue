@@ -187,7 +187,7 @@
                   <el-button :icon="Plus" @click="leafletMap?.zoomIn()" />
                   <el-button :icon="Minus" @click="leafletMap?.zoomOut()" />
                 </el-button-group>
-                <el-button-group size="small">
+                <!-- <el-button-group size="small">
                   <el-button :icon="Pointer" />
                   <el-button :icon="Share" />
                   <el-button :icon="HomeFilled" />
@@ -198,7 +198,7 @@
                 <el-button-group size="small">
                   <el-button :icon="Edit" />
                   <el-button :icon="Delete" />
-                </el-button-group>
+                </el-button-group> -->
               </div>
               <el-input
                 v-model="mapSearch"
@@ -267,7 +267,9 @@ definePageMeta({
   layout: "identifications",
 });
 
-const leafletMap = ref<{ zoomIn: () => void; zoomOut: () => void } | null>(null);
+const leafletMap = ref<{ zoomIn: () => void; zoomOut: () => void } | null>(
+  null,
+);
 
 const searchType = ref("Global");
 const searchQuery = ref("");
