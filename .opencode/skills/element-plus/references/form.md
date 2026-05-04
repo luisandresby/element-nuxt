@@ -171,6 +171,30 @@ const reset = () => formRef.value?.resetFields()
 <el-date-picker v-model="date" type="date" :shortcuts="shortcuts" />
 ```
 
+### `format` vs `value-format` (most common gotcha)
+
+By default `el-date-picker` binds a JS `Date` object to `v-model`. That breaks the moment you serialize to JSON, send to an API, or persist to a query string. **Always set `value-format`** when the consumer expects a string:
+
+```vue
+<!-- value-format controls what v-model holds; format controls what the user sees -->
+<el-date-picker
+  v-model="date"
+  type="date"
+  format="DD/MM/YYYY"
+  value-format="YYYY-MM-DD"
+/>
+
+<!-- For ranges, v-model becomes [string, string] -->
+<el-date-picker
+  v-model="range"
+  type="daterange"
+  format="DD/MM/YYYY"
+  value-format="YYYY-MM-DD"
+/>
+```
+
+Format tokens follow [day.js](https://day.js.org/docs/en/display/format). For ISO timestamps use `value-format="YYYY-MM-DDTHH:mm:ss"` with `type="datetime"`.
+
 ## TimePicker
 
 ```vue
@@ -286,3 +310,98 @@ const reset = () => formRef.value?.resetFields()
 
 ```vue
 <el-mention v-model="value" :options="options" :prefix="['@', '#']" />
+```
+
+## Advanced validation
+
+### Async validators
+
+Use a `validator` function that returns a Promise (or calls the callback). Rule fires on the configured `trigger`.
+
+```ts
+const checkUsernameAvailable = async (_rule: any, value: string, callback: any) => {
+  if (!value) return callback()
+  const { available } = await $fetch('/api/users/check', { query: { username: value } })
+  available ? callback() : callback(new Error('Username already taken'))
+}
+
+const rules = reactive<FormRules>({
+  username: [
+    { required: true, message: 'Required', trigger: 'blur' },
+    { validator: checkUsernameAvailable, trigger: 'blur' },
+  ],
+})
+```
+
+### Cross-field validation (e.g. confirm password)
+
+The validator closure can read other reactive fields. Trigger re-validation of the dependent field after the source changes.
+
+```ts
+const form = reactive({ password: '', confirm: '' })
+const formRef = ref<FormInstance>()
+
+const validateConfirm = (_rule: any, value: string, callback: any) => {
+  if (value !== form.password) return callback(new Error('Passwords do not match'))
+  callback()
+}
+
+const rules = reactive<FormRules>({
+  password: [{ required: true, trigger: 'blur' }],
+  confirm:  [{ validator: validateConfirm, trigger: 'blur' }],
+})
+
+watch(() => form.password, () => {
+  if (form.confirm) formRef.value?.validateField('confirm')
+})
+```
+
+### Validate-on-submit only
+
+Skip live validation by removing triggers and validating manually:
+
+```ts
+const submit = async () => {
+  try {
+    await formRef.value?.validate()
+    // valid → proceed
+  } catch (errors) {
+    // invalid → first invalid field gets focused, errors is a record of field → messages
+    formRef.value?.scrollToField(Object.keys(errors)[0])
+  }
+}
+```
+
+## Form instance methods
+
+Useful methods accessible via `formRef.value` (typed as `FormInstance`):
+
+| Method | Purpose |
+|--------|---------|
+| `validate(callback?)` | Validate all fields. Returns Promise; rejects with errors object. |
+| `validateField(props, callback?)` | Validate one or more fields by `prop` name. |
+| `resetFields(props?)` | Reset values **and** validation state. Requires `prop` on each `el-form-item`. |
+| `clearValidate(props?)` | Clear validation messages without resetting values. |
+| `scrollToField(prop)` | Scroll the form so the field is visible. Use after a failed submit on a long form. |
+
+`prop` only works when `el-form-item` has both `prop` (matching the model key) and the form has `:model` bound — without these, `resetFields` silently does nothing.
+
+## Dynamic form items
+
+Add/remove items inside an array with `v-for`. The `prop` must include the array index so validation rules find the right field.
+
+```vue
+<el-form :model="form" ref="formRef">
+  <el-form-item
+    v-for="(domain, i) in form.domains"
+    :key="domain.key"
+    :label="`Domain ${i + 1}`"
+    :prop="`domains.${i}.value`"
+    :rules="{ required: true, message: 'Required', trigger: 'blur' }"
+  >
+    <el-input v-model="domain.value" />
+    <el-button @click="form.domains.splice(i, 1)">Remove</el-button>
+  </el-form-item>
+  <el-button @click="form.domains.push({ key: Date.now(), value: '' })">Add</el-button>
+</el-form>
+```

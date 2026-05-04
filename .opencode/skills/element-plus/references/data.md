@@ -52,6 +52,8 @@ const sortChange = ({ column, prop, order }: any) => console.log(column, prop, o
 
 ### Virtualized Table (large datasets)
 
+Use `el-table-v2` once your dataset crosses ~1000 rows. The standard `el-table` renders every row to the DOM and slows down well before that.
+
 ```vue
 <el-auto-resizer>
   <template #default="{ height, width }">
@@ -65,6 +67,141 @@ const sortChange = ({ column, prop, order }: any) => console.log(column, prop, o
   </template>
 </el-auto-resizer>
 ```
+
+`el-table-v2` has a different API than `el-table` (columns are an array, slots are renderers). Don't try to port slot templates 1:1 — read the official v2 docs.
+
+### Sorting (server-side vs client-side)
+
+Local sort — set `sortable` on the column:
+
+```vue
+<el-table-column prop="date" label="Date" sortable />
+<el-table-column prop="amount" label="Amount" sortable :sort-method="(a, b) => a.amount - b.amount" />
+```
+
+Server-side sort — set `sortable="custom"` and listen for `sort-change`:
+
+```vue
+<el-table :data="rows" @sort-change="onSortChange">
+  <el-table-column prop="date" label="Date" sortable="custom" />
+</el-table>
+
+<script setup lang="ts">
+const onSortChange = ({ prop, order }: { prop: string; order: 'ascending' | 'descending' | null }) => {
+  // Re-fetch with new sort. order is null when the user clears sorting.
+  fetchRows({ sortBy: prop, sortDir: order === 'descending' ? 'desc' : 'asc' })
+}
+</script>
+```
+
+### Filtering (column header dropdown)
+
+```vue
+<el-table-column
+  prop="status"
+  label="Status"
+  :filters="[
+    { text: 'Active', value: 'active' },
+    { text: 'Disabled', value: 'disabled' },
+  ]"
+  :filter-method="(value, row) => row.status === value"
+/>
+```
+
+For server-side filtering use `column-key` + `filter-change` event and re-fetch.
+
+### Custom cell rendering with slots
+
+```vue
+<el-table-column prop="status" label="Status">
+  <template #default="{ row }">
+    <el-tag :type="row.status === 'active' ? 'success' : 'info'">
+      {{ row.status }}
+    </el-tag>
+  </template>
+</el-table-column>
+
+<!-- Custom header -->
+<el-table-column>
+  <template #header>
+    <el-input v-model="search" size="small" placeholder="Filter" />
+  </template>
+  <template #default="{ row }">{{ row.name }}</template>
+</el-table-column>
+```
+
+### Expandable rows
+
+```vue
+<el-table :data="rows">
+  <el-table-column type="expand">
+    <template #default="{ row }">
+      <div class="expand-detail">
+        <p>{{ row.description }}</p>
+      </div>
+    </template>
+  </el-table-column>
+  <el-table-column prop="name" label="Name" />
+</el-table>
+```
+
+### Tree data (hierarchical rows)
+
+```vue
+<el-table
+  :data="treeRows"
+  row-key="id"
+  :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
+  default-expand-all
+>
+  <el-table-column prop="name" label="Name" />
+  <el-table-column prop="size" label="Size" />
+</el-table>
+```
+
+`row-key` is **required** for tree data, expandable rows, and selection persistence across pagination — without it, Element Plus can't tell rows apart between renders.
+
+### Fixed columns
+
+```vue
+<el-table :data="rows" style="width: 100%">
+  <el-table-column type="selection" width="55" fixed="left" />
+  <el-table-column prop="name" label="Name" width="180" fixed="left" />
+  <!-- many columns in between … -->
+  <el-table-column label="Actions" width="200" fixed="right">
+    <template #default="{ row }">
+      <el-button size="small" @click="edit(row)">Edit</el-button>
+    </template>
+  </el-table-column>
+</el-table>
+```
+
+The table needs a defined width (or to overflow its container) for `fixed` to make sense — otherwise there's nothing to scroll horizontally over.
+
+### Table instance methods
+
+Get the ref and call methods directly:
+
+```vue
+<el-table ref="tableRef" :data="rows" row-key="id" />
+
+<script setup lang="ts">
+import type { TableInstance } from 'element-plus'
+const tableRef = ref<TableInstance>()
+
+// Common operations:
+tableRef.value?.toggleRowSelection(row, true)   // programmatic select
+tableRef.value?.clearSelection()
+tableRef.value?.toggleAllSelection()
+tableRef.value?.toggleRowExpansion(row)
+tableRef.value?.setCurrentRow(row)              // single-row highlight mode
+tableRef.value?.clearSort()
+tableRef.value?.clearFilter()
+tableRef.value?.doLayout()                      // force reflow after parent resize
+</script>
+```
+
+`doLayout()` is the fix for the classic "table columns misaligned after the parent appears" bug (e.g. table inside a `v-if` block, dialog, or tab that wasn't visible at mount).
 
 ## Pagination
 
