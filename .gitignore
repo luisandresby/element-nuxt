@@ -25,4 +25,4 @@ logs
 
 .playwright-mcp/
 .playwright-cli/
-.claude
+# .claude
